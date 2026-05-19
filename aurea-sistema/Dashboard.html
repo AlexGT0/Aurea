@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AUREA | Business Intelligence Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --gold: #D4AF37;
+            --gold-light: #E6C56A;
+            --gold-dark: #A67C00;
+            --dark-navy: #0A192F;
+            --cream: #F5F5DC;
+            --cream-dark: #E8E4C9;
+        }
+        * { scroll-behavior: smooth; }
+        body { 
+            background: linear-gradient(135deg, #050a18 0%, #0d1b36 50%, #050a18 100%);
+            color: white; 
+            font-family: 'Inter', sans-serif; 
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+        .gold-text { color: var(--gold); }
+        .gold-text-light { color: var(--gold-light); }
+        .gold-border { border-color: var(--gold); }
+        .gold-bg { background: linear-gradient(135deg, var(--gold-dark), var(--gold)); }
+        .card { 
+            background: rgba(255, 255, 255, 0.03); 
+            border: 1px solid rgba(212, 175, 55, 0.15); 
+            border-radius: 16px; 
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            backdrop-filter: blur(10px);
+            position: relative;
+            overflow: hidden;
+        }
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--gold), transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .card:hover { 
+            transform: translateY(-8px); 
+            border-color: var(--gold); 
+            box-shadow: 0 20px 40px rgba(212, 175, 55, 0.15), 0 0 60px rgba(212, 175, 55, 0.05);
+        }
+        .card:hover::before { opacity: 1; }
+        canvas { max-height: 300px; }
+        
+        /* Sliders personalizados */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: rgba(255,255,255,0.1);
+            outline: none;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--gold);
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.2);
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            box-shadow: 0 0 0 6px rgba(212, 175, 55, 0.4);
+        }
+        
+        /* Toggle switches */
+        .toggle {
+            position: relative;
+            display: inline-block;
+            width: 52px;
+            height: 28px;
+        }
+        .toggle input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(255,255,255,0.1);
+            transition: .4s;
+            border-radius: 28px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 22px;
+            width: 22px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--gold); }
+        input:checked + .slider:before { transform: translateX(24px); }
+        
+        /* Tabs */
+        .tab-btn {
+            padding: 10px 20px;
+            border: none;
+            background: rgba(255,255,255,0.05);
+            color: #aaa;
+            border-radius: 8px 8px 0 0;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+        .tab-btn.active {
+            background: rgba(212, 175, 55, 0.2);
+            color: var(--gold);
+            border-bottom: 2px solid var(--gold);
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.3s ease; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Gauge chart container */
+        .gauge-container {
+            position: relative;
+            width: 180px;
+            height: 100px;
+            margin: 0 auto;
+        }
+        .gauge-value {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--gold);
+        }
+        
+        /* Tooltip personalizado */
+        .tooltip-custom {
+            position: relative;
+            display: inline-block;
+            cursor: help;
+        }
+        .tooltip-custom .tooltip-text {
+            visibility: hidden;
+            width: 220px;
+            background: rgba(10, 25, 47, 0.95);
+            color: #fff;
+            text-align: center;
+            border-radius: 8px;
+            padding: 10px;
+            position: absolute;
+            z-index: 100;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            opacity: 0;
+            transition: opacity 0.3s;
+            border: 1px solid var(--gold);
+            font-size: 0.75rem;
+            line-height: 1.4;
+        }
+        .tooltip-custom:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+        .tooltip-custom .tooltip-text::after {
+            content: "";
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            margin-left: -5px;
+            border-width: 5px;
+            border-style: solid;
+            border-color: var(--gold) transparent transparent transparent;
+        }
+        
+        /* Animación de números */
+        .counter {
+            display: inline-block;
+            font-weight: 700;
+        }
+        
+        /* Badge de estado */
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .status-excellent { background: rgba(46, 204, 113, 0.2); color: #2ecc71; border: 1px solid rgba(46, 204, 113, 0.3); }
+        .status-good { background: rgba(52, 152, 219, 0.2); color: #3498db; border: 1px solid rgba(52, 152, 219, 0.3); }
+        .status-warning { background: rgba(241, 196, 15, 0.2); color: #f1c40f; border: 1px solid rgba(241, 196, 15, 0.3); }
+        .status-critical { background: rgba(231, 76, 60, 0.2); color: #e74c3c; border: 1px solid rgba(231, 76, 60, 0.3); }
+        
+        /* Loading skeleton */
+        .skeleton {
+            background: linear-gradient(90deg, rgba(255,255,255,0.05) 25%, rgba(255,255,255,0.1) 50%, rgba(255,255,255,0.05) 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+            border-radius: 4px;
+        }
+        @keyframes loading { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+        
+        /* Responsive charts */
+        @media (max-width: 768px) {
+            canvas { max-height: 220px; }
+            .gauge-container { width: 140px; height: 80px; }
+            .gauge-value { font-size: 1.2rem; }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-6">
+
+    <!-- Header -->
+    <header class="flex flex-col md:flex-row justify-between items-center mb-8 border-b gold-border pb-4 animate__animated animate__fadeIn sticky top-0 bg-[#050a18]/95 backdrop-blur-sm z-50 py-4">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 gold-bg rounded-full flex items-center justify-center text-xl font-bold">A</div>
+            <div>
+                <h1 class="text-2xl md:text-3xl font-bold gold-text tracking-widest uppercase">Aurea Atelier de Repostería</h1>
+                <p class="text-gray-400 text-sm">Dashboard de Viabilidad Estratégica • Jutiapa, Guatemala • 2026-2030</p>
+            </div>
+        </div>
+        <div class="mt-4 md:mt-0 flex items-center gap-3">
+            <span class="bg-yellow-900/50 text-yellow-300 text-xs font-bold px-4 py-2 rounded-full uppercase tracking-wider border border-yellow-700/30">
+                <i class="fas fa-chart-line mr-1"></i> Plan Maestro
+            </span>
+            <button onclick="exportDashboard()" class="bg-[#1a2a4a] hover:bg-[#2a3a5a] text-gray-300 px-4 py-2 rounded-lg text-sm transition flex items-center gap-2 border border-gray-700">
+                <i class="fas fa-download"></i> Exportar
+            </button>
+        </div>
+    </header>
+
+    <!-- KPIs Ejecutivos -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 mb-8">
+        <div class="card p-5 md:p-6 animate__animated animate__zoomIn cursor-pointer group" onclick="showDetail('inversion')">
+            <div class="flex justify-between items-start mb-3">
+                <p class="text-gray-400 text-xs uppercase font-semibold">Inversión Inicial</p>
+                <i class="fas fa-coins text-yellow-600/50 group-hover:text-yellow-500 transition"></i>
+            </div>
+            <h2 class="text-2xl md:text-3xl font-bold counter" data-target="750000">0</h2>
+            <p class="text-green-400 text-xs mt-2 flex items-center gap-1">
+                <i class="fas fa-check-circle"></i> <span id="kpi-inversion-status">100% Capital Propio</span>
+            </p>
+            <div class="mt-3 h-1 bg-gray-800 rounded-full overflow-hidden">
+                <div class="h-full gold-bg rounded-full" style="width: 100%"></div>
+            </div>
+        </div>
+        
+        <div class="card p-5 md:p-6 animate__animated animate__zoomIn cursor-pointer group" style="animation-delay: 0.1s;" onclick="showDetail('roi')">
+            <div class="flex justify-between items-start mb-3">
+                <p class="text-gray-400 text-xs uppercase font-semibold">ROI (Año 1)</p>
+                <i class="fas fa-percentage text-yellow-600/50 group-hover:text-yellow-500 transition"></i>
+            </div>
+            <h2 class="text-2xl md:text-3xl font-bold gold-text"><span class="counter" data-target="64.3">0</span>%</h2>
+            <div class="w-full bg-gray-800 h-2 mt-3 rounded-full overflow-hidden">
+                <div class="bg-gradient-to-r from-yellow-600 to-yellow-400 h-2 rounded-full transition-all duration-1000" style="width: 64.3%"></div>
+            </div>
+            <p class="text-green-400 text-xs mt-2">Excelente retorno</p>
+        </div>
+        
+        <div class="card p-5 md:p-6 animate__animated animate__zoomIn cursor-pointer group" style="animation-delay: 0.2s;" onclick="showDetail('vpn')">
+            <div class="flex justify-between items-start mb-3">
+                <p class="text-gray-400 text-xs uppercase font-semibold">VPN (5 años)</p>
+                <i class="fas fa-chart-pie text-yellow-600/50 group-hover:text-yellow-500 transition"></i>
+            </div>
+            <h2 class="text-xl md:text-2xl font-bold">Q <span class="counter" data-target="1201736">0</span></h2>
+            <p class="text-gray-400 text-xs mt-2">TIR: <span class="gold-text font-bold counter" data-target="68.5">0</span>%</p>
+            <div class="mt-2 flex gap-1">
+                <span class="status-badge status-excellent">Muy Rentable</span>
+            </div>
+        </div>
+        
+        <div class="card p-5 md:p-6 animate__animated animate__zoomIn cursor-pointer group" style="animation-delay: 0.3s;" onclick="showDetail('break_even')">
+            <div class="flex justify-between items-start mb-3">
+                <p class="text-gray-400 text-xs uppercase font-semibold">Punto Equilibrio</p>
+                <i class="fas fa-balance-scale text-yellow-600/50 group-hover:text-yellow-500 transition"></i>
+            </div>
+            <h2 class="text-2xl md:text-3xl font-bold"><span class="counter" data-target="53403">0</span></h2>
+            <p class="text-blue-400 text-xs mt-2">unidades/año • 53.4% capacidad</p>
+            <div class="mt-3 flex items-center gap-2">
+                <div class="flex-1 h-2 bg-gray-800 rounded-full overflow-hidden">
+                    <div class="h-full bg-blue-500 rounded-full" style="width: 53.4%"></div>
+                </div>
+                <span class="text-xs text-gray-400">53.4%</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtros Globales -->
+    <div class="card p-4 mb-6 animate__animated animate__fadeIn">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+                <div class="flex items-center gap-2">
+                    <label class="text-sm text-gray-400">Escenario:</label>
+                    <select id="scenarioSelect" class="bg-[#1a2a4a] border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-yellow-500 transition" onchange="updateScenario()">
+                        <option value="base">🎯 Base (+5% anual)</option>
+                        <option value="conservative">🐢 Conservador (+2% anual)</option>
+                        <option value="optimistic">🚀 Optimista (+8% anual)</option>
+                    </select>
+                </div>
+                <div class="flex items-center gap-2">
+                    <label class="text-sm text-gray-400">Año:</label>
+                    <select id="yearSelect" class="bg-[#1a2a4a] border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-yellow-500 transition" onchange="updateYear()">
+                        <option value="2026">2026 (Año 1)</option>
+                        <option value="2027">2027</option>
+                        <option value="2028">2028</option>
+                        <option value="2029">2029</option>
+                        <option value="2030">2030</option>
+                    </select>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <span class="text-sm text-gray-400">Actualización:</span>
+                <div class="flex items-center gap-1">
+                    <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                    <span class="text-xs text-green-400">En tiempo real</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gráficos Principales -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+        <!-- Crecimiento de Ventas -->
+        <div class="card p-6 col-span-2 animate__animated animate__fadeInLeft">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold border-l-4 gold-border pl-3">📈 Proyección de Ventas Netas (2026-2030)</h3>
+                <div class="flex gap-2">
+                    <button class="tab-btn active" onclick="switchChart('revenue', this)">Ingresos</button>
+                    <button class="tab-btn" onclick="switchChart('profit', this)">Utilidad</button>
+                    <button class="tab-btn" onclick="switchChart('margin', this)">Margen %</button>
+                </div>
+            </div>
+            <canvas id="growthChart"></canvas>
+            <div class="mt-4 flex justify-center gap-6 text-xs text-gray-400">
+                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-yellow-500"></span> Ventas Proyectadas</div>
+                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-green-500"></span> Utilidad Neta</div>
+            </div>
+        </div>
+        
+        <!-- Mix de Productos -->
+        <div class="card p-6 animate__animated animate__fadeInRight">
+            <h3 class="text-lg font-semibold mb-4 border-l-4 gold-border pl-3">🥧 Participación por Producto</h3>
+            <canvas id="productMixChart"></canvas>
+            <div class="mt-4 space-y-2 max-h-40 overflow-y-auto pr-2">
+                <div class="flex justify-between text-sm">
+                    <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-[#D4AF37]"></span> Tarta Vasca</span>
+                    <span class="font-bold">40.0%</span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-[#9A7B2C]"></span> Bebidas</span>
+                    <span class="font-bold">15.2%</span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-[#F5F5DC]"></span> Roles Gourmet</span>
+                    <span class="font-bold">14.3%</span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-[#1A2A44]"></span> Panini</span>
+                    <span class="font-bold">13.3%</span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-[#6B8E23]"></span> Otros</span>
+                    <span class="font-bold">17.2%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sección Interactiva: Simuladores -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        
+        <!-- Simulador de Punto de Equilibrio -->
+        <div class="card p-6 border-2 gold-border bg-yellow-900/10 animate__animated animate__fadeInUp">
+            <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                <i class="fas fa-calculator gold-text"></i> 🎯 Simulador de Punto de Equilibrio
+            </h3>
+            
+            <div class="space-y-5">
+                <!-- Slider Unidades Diarias -->
+                <div>
+                    <label class="block text-xs text-gray-400 mb-2 uppercase tracking-tighter flex items-center gap-2">
+                        Unidades Vendidas Diarias Promedio
+                        <span class="tooltip-custom">
+                            <i class="fas fa-info-circle text-gray-500"></i>
+                            <span class="tooltip-text">Ajusta las unidades diarias para ver cómo cambia tu punto de equilibrio y margen de seguridad</span>
+                        </span>
+                    </label>
+                    <input type="range" id="unitsSlider" min="100" max="500" value="278" class="w-full accent-yellow-500">
+                    <div class="flex justify-between text-xs mt-2 font-mono">
+                        <span class="text-gray-500">100 u/día</span>
+                        <span id="unitsDisplay" class="gold-text font-bold text-lg">278 u/día</span>
+                        <span class="text-gray-500">500 u/día</span>
+                    </div>
+                </div>
+                
+                <!-- Slider Precio Promedio -->
+                <div>
+                    <label class="block text-xs text-gray-400 mb-2 uppercase tracking-tighter">
+                        Precio Promedio por Unidad (Q)
+                    </label>
+                    <input type="range" id="priceSlider" min="20" max="35" value="26.25" step="0.25" class="w-full accent-yellow-500">
+                    <div class="flex justify-between text-xs mt-2 font-mono">
+                        <span class="text-gray-500">Q20.00</span>
+                        <span id="priceDisplay" class="gold-text font-bold text-lg">Q<span id="priceValue">26.25</span></span>
+                        <span class="text-gray-500">Q35.00</span>
+                    </div>
+                </div>
+                
+                <!-- Resultados del Simulador -->
+                <div class="bg-black/40 p-4 rounded-xl border border-gray-800/50">
+                    <p class="text-xs text-gray-500 mb-3 font-mono flex items-center gap-2">
+                        <i class="fas fa-microchip text-yellow-600"></i> AUREA-Core Simulation Engine
+                    </p>
+                    <div id="simResults" class="font-mono text-sm space-y-3">
+                        <div class="flex justify-between items-center pb-2 border-b border-gray-800">
+                            <span class="text-gray-400">Ingresos Anuales Estimados:</span>
+                            <span class="gold-text font-bold">Q <span id="simRevenue">2,625,000</span></span>
+                        </div>
+                        <div class="flex justify-between items-center pb-2 border-b border-gray-800">
+                            <span class="text-gray-400">Margen de Seguridad:</span>
+                            <span id="simMargin" class="text-green-400 font-bold">46.6%</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-400">Unidades para Break-even:</span>
+                            <span class="text-blue-400 font-bold" id="simBreakEven">53,403</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Indicador de Estado -->
+                    <div class="mt-4 p-3 rounded-lg bg-gradient-to-r from-green-900/30 to-transparent border border-green-700/30">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-gray-400">Estatus del Proyecto:</span>
+                            <span id="simStatus" class="status-badge status-excellent">✅ ALTAMENTE VIABLE</span>
+                        </div>
+                        <div class="mt-2 h-2 bg-gray-800 rounded-full overflow-hidden">
+                            <div id="simProgress" class="h-full bg-gradient-to-r from-green-500 to-emerald-400 rounded-full transition-all duration-500" style="width: 85%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Simulador de Escenarios Financieros -->
+        <div class="card p-6 border-2 border-blue-700/30 bg-blue-900/10 animate__animated animate__fadeInUp" style="animation-delay: 0.1s;">
+            <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                <i class="fas fa-sliders-h text-blue-400"></i> 🎭 Simulador de Escenarios
+            </h3>
+            
+            <div class="space-y-4">
+                <!-- Toggle de Variables -->
+                <div class="grid grid-cols-2 gap-3">
+                    <label class="flex items-center justify-between p-3 bg-black/30 rounded-lg cursor-pointer hover:bg-black/50 transition">
+                        <span class="text-sm">📈 Crecimiento Ventas</span>
+                        <label class="toggle">
+                            <input type="checkbox" id="toggleGrowth" checked onchange="updateScenario()">
+                            <span class="slider"></span>
+                        </label>
+                    </label>
+                    <label class="flex items-center justify-between p-3 bg-black/30 rounded-lg cursor-pointer hover:bg-black/50 transition">
+                        <span class="text-sm">💰 Margen Bruto</span>
+                        <label class="toggle">
+                            <input type="checkbox" id="toggleMargin" checked onchange="updateScenario()">
+                            <span class="slider"></span>
+                        </label>
+                    </label>
+                    <label class="flex items-center justify-between p-3 bg-black/30 rounded-lg cursor-pointer hover:bg-black/50 transition">
+                        <span class="text-sm">📉 Costos Operativos</span>
+                        <label class="toggle">
+                            <input type="checkbox" id="toggleCosts" onchange="updateScenario()">
+                            <span class="slider"></span>
+                        </label>
+                    </label>
+                    <label class="flex items-center justify-between p-3 bg-black/30 rounded-lg cursor-pointer hover:bg-black/50 transition">
+                        <span class="text-sm">🏦 Tasa Descuento</span>
+                        <label class="toggle">
+                            <input type="checkbox" id="toggleDiscount" onchange="updateScenario()">
+                            <span class="slider"></span>
+                        </label>
+                    </label>
+                </div>
+                
+                <!-- Resultados Comparativos -->
+                <div class="bg-black/40 p-4 rounded-xl border border-gray-800/50">
+                    <p class="text-xs text-gray-500 mb-3 font-mono">// Comparativa de Escenarios</p>
+                    
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between p-2 rounded hover:bg-white/5 transition">
+                            <div class="flex items-center gap-3">
+                                <span class="w-2 h-2 rounded-full bg-green-500"></span>
+                                <span class="text-sm">Escenario Base</span>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-bold gold-text">VPN: Q1,201,736</p>
+                                <p class="text-xs text-gray-400">TIR: 68.5% • Payback: 1.49 años</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center justify-between p-2 rounded hover:bg-white/5 transition">
+                            <div class="flex items-center gap-3">
+                                <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+                                <span class="text-sm">Escenario Optimista</span>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-bold text-blue-400">VPN: Q<span id="vpnOptimistic">1,485,200</span></p>
+                                <p class="text-xs text-gray-400">TIR: <span id="tirOptimistic">82.3%</span> • Payback: <span id="paybackOptimistic">1.21 años</span></p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center justify-between p-2 rounded hover:bg-white/5 transition">
+                            <div class="flex items-center gap-3">
+                                <span class="w-2 h-2 rounded-full bg-yellow-500"></span>
+                                <span class="text-sm">Escenario Conservador</span>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-bold text-yellow-400">VPN: Q<span id="vpnConservative">892,450</span></p>
+                                <p class="text-xs text-gray-400">TIR: <span id="tirConservative">51.2%</span> • Payback: <span id="paybackConservative">1.89 años</span></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Botón de Aplicar -->
+                <button onclick="applyScenario()" class="w-full gold-bg hover:opacity-90 text-black font-bold py-3 px-4 rounded-lg transition flex items-center justify-center gap-2">
+                    <i class="fas fa-play"></i> Aplicar Escenario al Dashboard
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Estado de Resultados Interactivo -->
+    <div class="card p-6 mb-8 animate__animated animate__fadeIn">
+        <h3 class="text-lg font-semibold mb-4 border-l-4 gold-border pl-3">📊 Estado de Resultados Proyectado - Año 1</h3>
+        
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="border-b border-gray-700 text-left">
+                        <th class="pb-3 text-gray-400 font-medium">Concepto</th>
+                        <th class="pb-3 text-right text-gray-400 font-medium">Monto (Q)</th>
+                        <th class="pb-3 text-right text-gray-400 font-medium">% Ventas</th>
+                        <th class="pb-3 text-center text-gray-400 font-medium">Acción</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-800/50">
+                    <tr class="hover:bg-white/5 transition">
+                        <td class="py-3">💰 Ventas Netas</td>
+                        <td class="py-3 text-right font-bold">2,598,750</td>
+                        <td class="py-3 text-right text-green-400">100.0%</td>
+                        <td class="py-3 text-center">
+                            <button class="text-gray-500 hover:text-yellow-400 transition" title="Editar">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-white/5 transition bg-red-900/10">
+                        <td class="py-3 pl-6 text-gray-400">(-) Costo de Ventas</td>
+                        <td class="py-3 text-right text-red-400">(1,216,000)</td>
+                        <td class="py-3 text-right text-red-400">46.8%</td>
+                        <td class="py-3 text-center">
+                            <button class="text-gray-500 hover:text-yellow-400 transition" title="Simular reducción">
+                                <i class="fas fa-sliders-h"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-white/5 transition bg-green-900/10">
+                        <td class="py-3 font-bold gold-text">(=) Utilidad Bruta</td>
+                        <td class="py-3 text-right font-bold gold-text">1,382,750</td>
+                        <td class="py-3 text-right text-green-400 font-bold">53.2%</td>
+                        <td class="py-3 text-center">
+                            <span class="status-badge status-excellent">Excelente</span>
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-white/5 transition">
+                        <td class="py-3 pl-6 text-gray-400">(-) Gastos Operativos</td>
+                        <td class="py-3 text-right">(725,224)</td>
+                        <td class="py-3 text-right">27.9%</td>
+                        <td class="py-3 text-center">
+                            <button class="text-gray-500 hover:text-yellow-400 transition" title="Desglosar">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-white/5 transition">
+                        <td class="py-3 pl-6 text-gray-400">(-) ISR (25%)</td>
+                        <td class="py-3 text-right">(160,631)</td>
+                        <td class="py-3 text-right">6.2%</td>
+                        <td class="py-3 text-center">
+                            <span class="text-xs text-gray-500">Fijo</span>
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-white/5 transition bg-green-900/20 border-t-2 border-green-700/50">
+                        <td class="py-3 font-bold text-lg">🎯 Utilidad Neta</td>
+                        <td class="py-3 text-right font-bold text-lg gold-text">481,894</td>
+                        <td class="py-3 text-right text-green-400 font-bold">18.5%</td>
+                        <td class="py-3 text-center">
+                            <span class="status-badge status-excellent">Muy Saludable</span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Gráfico de Cascada -->
+        <div class="mt-6 h-48">
+            <canvas id="waterfallChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Indicadores de Viabilidad -->
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
+        <div class="card p-4 text-center animate__animated animate__fadeIn" style="animation-delay: 0.1s;">
+            <div class="gauge-container">
+                <canvas id="gaugeROI"></canvas>
+                <div class="gauge-value">64.3%</div>
+            </div>
+            <p class="text-xs text-gray-400 mt-2">ROI</p>
+            <span class="status-badge status-excellent text-xs mt-1">Excelente</span>
+        </div>
+        
+        <div class="card p-4 text-center animate__animated animate__fadeIn" style="animation-delay: 0.2s;">
+            <div class="gauge-container">
+                <canvas id="gaugeROE"></canvas>
+                <div class="gauge-value">39.1%</div>
+            </div>
+            <p class="text-xs text-gray-400 mt-2">ROE</p>
+            <span class="status-badge status-excellent text-xs mt-1">Muy Alto</span>
+        </div>
+        
+        <div class="card p-4 text-center animate__animated animate__fadeIn" style="animation-delay: 0.3s;">
+            <div class="gauge-container">
+                <canvas id="gaugeMargin"></canvas>
+                <div class="gauge-value">18.5%</div>
+            </div>
+            <p class="text-xs text-gray-400 mt-2">Margen Neto</p>
+            <span class="status-badge status-good text-xs mt-1">Saludable</span>
+        </div>
+        
+        <div class="card p-4 text-center animate__animated animate__fadeIn" style="animation-delay: 0.4s;">
+            <div class="gauge-container">
+                <canvas id="gaugeLiquidity"></canvas>
+                <div class="gauge-value">5.10x</div>
+            </div>
+            <p class="text-xs text-gray-400 mt-2">Liquidez</p>
+            <span class="status-badge status-excellent text-xs mt-1">Sobresaliente</span>
+        </div>
+        
+        <div class="card p-4 text-center animate__animated animate__fadeIn" style="animation-delay: 0.5s;">
+            <div class="gauge-container">
+                <canvas id="gaugeDebt"></canvas>
+                <div class="gauge-value">14.3%</div>
+            </div>
+            <p class="text-xs text-gray-400 mt-2">Endeudamiento</p>
+            <span class="status-badge status-good text-xs mt-1">Muy Bajo</span>
+        </div>
+        
+        <div class="card p-4 text-center animate__animated animate__fadeIn" style="animation-delay: 0.6s;">
+            <div class="gauge-container">
+                <canvas id="gaugePayback"></canvas>
+                <div class="gauge-value">1.49</div>
+            </div>
+            <p class="text-xs text-gray-400 mt-2">Payback (años)</p>
+            <span class="status-badge status-excellent text-xs mt-1">Muy Rápido</span>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="text-center py-6 border-t border-gray-800 text-gray-500 text-sm animate__animated animate__fadeIn">
+        <p>🔐 Dashboard generado para <span class="gold-text">Aurea Atelier de Repostería, S.A.</span> • Jutiapa, Guatemala</p>
+        <p class="mt-1 text-xs">Datos proyectados 2026-2030 • Última actualización: <span id="lastUpdate"></span></p>
+        <div class="mt-3 flex justify-center gap-4">
+            <button onclick="resetDashboard()" class="text-gray-400 hover:text-yellow-400 transition text-xs flex items-center gap-1">
+                <i class="fas fa-undo"></i> Resetear Vistas
+            </button>
+            <button class="text-gray-400 hover:text-yellow-400 transition text-xs flex items-center gap-1">
+                <i class="fas fa-question-circle"></i> Ayuda
+            </button>
+            <button class="text-gray-400 hover:text-yellow-400 transition text-xs flex items-center gap-1">
+                <i class="fas fa-cog"></i> Configuración
+            </button>
+        </div>
+    </footer>
+
+    <!-- Script Principal -->
+    <script>
+        // ==================== CONFIGURACIÓN GLOBAL ====================
+        Chart.defaults.color = '#9ca3af';
+        Chart.defaults.font.family = 'Inter, sans-serif';
+        Chart.defaults.font.size = 11;
+        Chart.register(ChartDataLabels);
+        
+        // Datos financieros base (del documento)
+        const financialData = {
+            inversion: 750000,
+            ventas: [2625000, 2756250, 2894062.5, 3038765.63, 3190703.91],
+            utilidadNeta: [481894.35, 505989.07, 531288.52, 557852.95, 585745.59],
+            margenNeto: [18.5, 18.4, 18.4, 18.4, 18.4],
+            productos: [
+                { nombre: 'Tarta Vasca', ventas: 1050000, margen: 62.9, color: '#D4AF37' },
+                { nombre: 'Bebidas', ventas: 400000, margen: 62.5, color: '#9A7B2C' },
+                { nombre: 'Roles Gourmet', ventas: 375000, margen: 44.4, color: '#F5F5DC' },
+                { nombre: 'Panini', ventas: 350000, margen: 47.1, color: '#1A2A44' },
+                { nombre: 'Pavlova', ventas: 300000, margen: 26.7, color: '#6B8E23' },
+                { nombre: 'Otros', ventas: 150000, margen: 50.0, color: '#4A5568' }
+            ],
+            costosFijos: 738424.20,
+            precioPromedio: 26.25,
+            costoVariable: 12.16,
+            puntoEquilibrioUnidades: 53403,
+            puntoEquilibrioValor: 1387813
+        };
+        
+        // ==================== ANIMACIÓN DE NÚMEROS ====================
+        function animateCounter(element, target, decimals = 0) {
+            const duration = 1500;
+            const start = 0;
+            const increment = target / (duration / 16);
+            let current = start;
+            
+            const timer = setInterval(() => {
+                current += increment;
+                if (current >= target) {
+                    element.textContent = target.toLocaleString('es-GT', { 
+                        minimumFractionDigits: decimals, 
+                        maximumFractionDigits: decimals 
+                    });
+                    clearInterval(timer);
+                } else {
+                    element.textContent = Math.floor(current).toLocaleString('es-GT');
+                }
+            }, 16);
+        }
+        
+        // Inicializar contadores al cargar
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('.counter').forEach(el => {
+                const target = parseFloat(el.dataset.target);
+                const decimals = target % 1 !== 0 ? 1 : 0;
+                animateCounter(el, target, decimals);
+            });
+            
+            document.getElementById('lastUpdate').textContent = new Date().toLocaleDateString('es-GT', {
+                year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'
+            });
+            
+            initCharts();
+            initSimulators();
+            initGauges();
+        });
+        
+        // ==================== GRÁFICOS ====================
+        let growthChart, productMixChart, waterfallChart;
+        
+        function initCharts() {
+            // 1. Gráfico de Crecimiento
+            const ctxGrowth = document.getElementById('growthChart').getContext('2d');
+            growthChart = new Chart(ctxGrowth, {
+                type: 'line',
+                data: {
+                    labels: ['2026', '2027', '2028', '2029', '2030'],
+                    datasets: [
+                        {
+                            label: 'Ventas Netas',
+                            data: financialData.ventas,
+                            borderColor: '#D4AF37',
+                            backgroundColor: 'rgba(212, 175, 55, 0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 4,
+                            pointBackgroundColor: '#D4AF37',
+                            borderWidth: 3,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Utilidad Neta',
+                            data: financialData.utilidadNeta,
+                            borderColor: '#22c55e',
+                            backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 4,
+                            pointBackgroundColor: '#22c55e',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            yAxisID: 'y'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(10, 25, 47, 0.95)',
+                            titleColor: '#D4AF37',
+                            bodyColor: '#fff',
+                            borderColor: '#D4AF37',
+                            borderWidth: 1,
+                            padding: 12,
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.dataset.label}: Q ${context.parsed.y.toLocaleString('es-GT')}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: {
+                                callback: function(value) {
+                                    return 'Q' + (value/1000000).toFixed(1) + 'M';
+                                }
+                            }
+                        },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+            
+            // 2. Gráfico de Mix de Productos
+            const ctxMix = document.getElementById('productMixChart').getContext('2d');
+            productMixChart = new Chart(ctxMix, {
+                type: 'doughnut',
+                data: {
+                    labels: financialData.productos.map(p => p.nombre),
+                    datasets: [{
+                        data: financialData.productos.map(p => p.ventas),
+                        backgroundColor: financialData.productos.map(p => p.color),
+                        borderWidth: 0,
+                        hoverOffset: 20
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '75%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(10, 25, 47, 0.95)',
+                            borderColor: '#D4AF37',
+                            borderWidth: 1,
+                            callbacks: {
+                                label: function(context) {
+                                    const total = context.dataset.data.reduce((a,b) => a+b, 0);
+                                    const percentage = ((context.parsed / total) * 100).toFixed(1);
+                                    return `${context.label}: Q${context.parsed.toLocaleString('es-GT')} (${percentage}%)`;
+                                }
+                            }
+                        },
+                        datalabels: {
+                            display: false
+                        }
+                    }
+                }
+            });
+            
+            // 3. Gráfico de Cascada (Estado de Resultados)
+            const ctxWaterfall = document.getElementById('waterfallChart').getContext('2d');
+            waterfallChart = new Chart(ctxWaterfall, {
+                type: 'bar',
+                data: {
+                    labels: ['Ventas', 'Costo Ventas', 'Util. Bruta', 'Gastos Op.', 'ISR', 'Util. Neta'],
+                    datasets: [{
+                        data: [2598750, -1216000, 1382750, -725224, -160631, 481894],
+                        backgroundColor: [
+                            'rgba(34, 197, 94, 0.7)',
+                            'rgba(239, 68, 68, 0.7)',
+                            'rgba(212, 175, 55, 0.9)',
+                            'rgba(239, 68, 68, 0.7)',
+                            'rgba(239, 68, 68, 0.7)',
+                            'rgba(212, 175, 55, 1)'
+                        ],
+                        borderColor: [
+                            '#22c55e', '#ef4444', '#D4AF37', '#ef4444', '#ef4444', '#D4AF37'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: {
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: {
+                                callback: function(value) {
+                                    return 'Q' + (value/1000000).toFixed(1) + 'M';
+                                }
+                            }
+                        },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+        
+        // Cambiar tipo de gráfico principal
+        function switchChart(type, btn) {
+            // Actualizar botones
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            
+            // Actualizar datos según tipo
+            if (type === 'revenue') {
+                growthChart.data.datasets[0].data = financialData.ventas;
+                growthChart.data.datasets[1].data = financialData.utilidadNeta;
+                growthChart.data.datasets[0].label = 'Ventas Netas';
+                growthChart.data.datasets[1].label = 'Utilidad Neta';
+            } else if (type === 'profit') {
+                growthChart.data.datasets[0].data = financialData.utilidadNeta;
+                growthChart.data.datasets[1].data = financialData.margenNeto.map(m => m * 100);
+                growthChart.data.datasets[0].label = 'Utilidad Neta';
+                growthChart.data.datasets[1].label = 'Margen Neto (%)';
+            }
+            growthChart.update();
+        }
+        
+        // ==================== SIMULADORES ====================
+        function initSimulators() {
+            const unitsSlider = document.getElementById('unitsSlider');
+            const priceSlider = document.getElementById('priceSlider');
+            const unitsDisplay = document.getElementById('unitsDisplay');
+            const priceDisplay = document.getElementById('priceValue');
+            const simRevenue = document.getElementById('simRevenue');
+            const simMargin = document.getElementById('simMargin');
+            const simBreakEven = document.getElementById('simBreakEven');
+            const simStatus = document.getElementById('simStatus');
+            const simProgress = document.getElementById('simProgress');
+            
+            function updateSimulation() {
+                const unitsPerDay = parseInt(unitsSlider.value);
+                const price = parseFloat(priceSlider.value);
+                const unitsPerYear = unitsPerDay * 360;
+                const revenue = unitsPerYear * price;
+                const variableCosts = unitsPerYear * financialData.costoVariable;
+                const contributionMargin = revenue - variableCosts;
+                const marginOfSafety = ((revenue - financialData.puntoEquilibrioValor) / revenue) * 100;
+                
+                // Actualizar displays
+                unitsDisplay.textContent = `${unitsPerDay} u/día`;
+                priceDisplay.textContent = price.toFixed(2);
+                simRevenue.textContent = Math.round(revenue).toLocaleString('es-GT');
+                simMargin.textContent = `${marginOfSafety.toFixed(1)}%`;
+                
+                // Actualizar colores según margen
+                if (marginOfSafety > 40) {
+                    simMargin.className = 'text-green-400 font-bold';
+                    simStatus.textContent = '✅ ALTAMENTE VIABLE';
+                    simStatus.className = 'status-badge status-excellent';
+                    simProgress.style.width = '85%';
+                    simProgress.className = 'h-full bg-gradient-to-r from-green-500 to-emerald-400 rounded-full transition-all duration-500';
+                } else if (marginOfSafety > 15) {
+                    simMargin.className = 'text-yellow-400 font-bold';
+                    simStatus.textContent = '⚠️ VIABLE CON MONITOREO';
+                    simStatus.className = 'status-badge status-warning';
+                    simProgress.style.width = '55%';
+                    simProgress.className = 'h-full bg-gradient-to-r from-yellow-500 to-amber-400 rounded-full transition-all duration-500';
+                } else {
+                    simMargin.className = 'text-red-400 font-bold';
+                    simStatus.textContent = '❌ REVISAR ESTRATEGIA';
+                    simStatus.className = 'status-badge status-critical';
+                    simProgress.style.width = '25%';
+                    simProgress.className = 'h-full bg-gradient-to-r from-red-500 to-rose-400 rounded-full transition-all duration-500';
+                }
+            }
+            
+            unitsSlider.addEventListener('input', updateSimulation);
+            priceSlider.addEventListener('input', updateSimulation);
+            
+            // Inicializar
+            updateSimulation();
+        }
+        
+        // ==================== ESCENARIOS ====================
+        function updateScenario() {
+            const scenario = document.getElementById('scenarioSelect').value;
+            const growthToggle = document.getElementById('toggleGrowth').checked;
+            const marginToggle = document.getElementById('toggleMargin').checked;
+            
+            let growthRate = 0.05;
+            if (scenario === 'optimistic') growthRate = 0.08;
+            if (scenario === 'conservative') growthRate = 0.02;
+            
+            // Calcular VPN para cada escenario (simplificado)
+            const baseVPN = 1201736;
+            let vpnOptimistic = Math.round(baseVPN * 1.24);
+            let vpnConservative = Math.round(baseVPN * 0.74);
+            
+            document.getElementById('vpnOptimistic').textContent = vpnOptimistic.toLocaleString('es-GT');
+            document.getElementById('vpnConservative').textContent = vpnConservative.toLocaleString('es-GT');
+            document.getElementById('tirOptimistic').textContent = '82.3%';
+            document.getElementById('tirConservative').textContent = '51.2%';
+            document.getElementById('paybackOptimistic').textContent = '1.21 años';
+            document.getElementById('paybackConservative').textContent = '1.89 años';
+        }
+        
+        function applyScenario() {
+            // Efecto visual de aplicación
+            const btn = event.target.closest('button');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Aplicando...';
+            btn.disabled = true;
+            
+            setTimeout(() => {
+                btn.innerHTML = '<i class="fas fa-check"></i> ¡Aplicado!';
+                btn.classList.add('bg-green-600');
+                
+                // Aquí iría la lógica real de actualización del dashboard
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                    btn.classList.remove('bg-green-600');
+                    
+                    // Mostrar notificación
+                    showNotification('✅ Escenario aplicado correctamente', 'success');
+                }, 1500);
+            }, 800);
+        }
+        
+        // ==================== GAUGES (Medidores) ====================
+        function initGauges() {
+            // Función auxiliar para crear gauge
+            function createGauge(ctx, value, max, color) {
+                const percentage = Math.min(value / max, 1);
+                const startAngle = -0.5 * Math.PI;
+                const endAngle = startAngle + percentage * Math.PI;
+                
+                return {
+                    type: 'doughnut',
+                    data: {
+                        datasets: [{
+                            data: [percentage, 1 - percentage],
+                            backgroundColor: [color, 'rgba(255,255,255,0.05)'],
+                            borderWidth: 0,
+                            circumference: 180,
+                            rotation: -90
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '80%',
+                        plugins: { legend: { display: false }, tooltip: { enabled: false } }
+                    }
+                };
+            }
+            
+            new Chart(document.getElementById('gaugeROI'), createGauge(null, 64.3, 100, '#22c55e'));
+            new Chart(document.getElementById('gaugeROE'), createGauge(null, 39.1, 50, '#22c55e'));
+            new Chart(document.getElementById('gaugeMargin'), createGauge(null, 18.5, 25, '#3b82f6'));
+            new Chart(document.getElementById('gaugeLiquidity'), createGauge(null, 5.1, 10, '#22c55e'));
+            new Chart(document.getElementById('gaugeDebt'), createGauge(null, 14.3, 50, '#3b82f6'));
+            new Chart(document.getElementById('gaugePayback'), createGauge(null, 1.49, 3, '#22c55e'));
+        }
+        
+        // ==================== FUNCIONES UTILITARIAS ====================
+        function showDetail(metric) {
+            const details = {
+                'inversion': 'Inversión inicial de Q750,000 distribuida en: Activos Fijos (58.7%), Capital de Trabajo (32%), Gastos Preoperativos (6%), Intangibles (3.3%)',
+                'roi': 'ROI del 64.3% en Año 1 significa que por cada Q1 invertido, se generan Q0.64 de utilidad neta en el primer año',
+                'vpn': 'Valor Presente Neto de Q1,201,736 indica que el proyecto genera más de Q1.2M en riqueza adicional sobre la inversión, descontando al 15% anual',
+                'break_even': 'Se necesitan vender 53,403 unidades anuales (4,450/mes) para cubrir todos los costos. Representa el 53.4% de la capacidad proyectada'
+            };
+            
+            showNotification(details[metric] || 'Información detallada disponible en el reporte completo', 'info');
+        }
+        
+        function showNotification(message, type = 'info') {
+            // Crear notificación flotante
+            const notification = document.createElement('div');
+            notification.className = `fixed bottom-4 right-4 p-4 rounded-lg shadow-lg z-50 animate__animated animate__fadeInUp ${
+                type === 'success' ? 'bg-green-900/90 border border-green-700 text-green-100' :
+                type === 'error' ? 'bg-red-900/90 border border-red-700 text-red-100' :
+                'bg-blue-900/90 border border-blue-700 text-blue-100'
+            }`;
+            notification.innerHTML = `<div class="flex items-center gap-3">
+                <i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle'}"></i>
+                <span class="text-sm">${message}</span>
+            </div>`;
+            
+            document.body.appendChild(notification);
+            
+            // Auto-remover después de 4 segundos
+            setTimeout(() => {
+                notification.classList.add('animate__fadeOutDown');
+                setTimeout(() => notification.remove(), 300);
+            }, 4000);
+        }
+        
+        function exportDashboard() {
+            showNotification('📄 Generando reporte PDF... (funcionalidad demo)', 'info');
+            // Aquí iría la lógica real de exportación con jsPDF o similar
+        }
+        
+        function resetDashboard() {
+            // Resetear sliders y filtros a valores por defecto
+            document.getElementById('unitsSlider').value = 278;
+            document.getElementById('priceSlider').value = 26.25;
+            document.getElementById('scenarioSelect').value = 'base';
+            document.getElementById('yearSelect').value = '2026';
+            
+            // Resetear toggles
+            document.getElementById('toggleGrowth').checked = true;
+            document.getElementById('toggleMargin').checked = true;
+            document.getElementById('toggleCosts').checked = false;
+            document.getElementById('toggleDiscount').checked = false;
+            
+            // Actualizar simuladores
+            const event = new Event('input');
+            document.getElementById('unitsSlider').dispatchEvent(event);
+            
+            showNotification('🔄 Dashboard restablecido a valores base', 'success');
+        }
+        
+        function updateYear() {
+            const year = document.getElementById('yearSelect').value;
+            const yearIndex = parseInt(year) - 2026;
+            
+            // Actualizar KPIs según año seleccionado (demo)
+            if (yearIndex > 0) {
+                showNotification(`📊 Mostrando datos proyectados para ${year}`, 'info');
+            }
+        }
+    </script>
+</body>
+</html>

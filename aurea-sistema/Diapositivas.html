@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AUREA - Análisis de Mercado</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            background-color: #050a15;
+            display: flex;
+            justify-content: center;
+            padding: 40px;
+            font-family: 'Montserrat', sans-serif;
+            color: #ffffff;
+        }
+
+        .infographic-container {
+            width: 1200px;
+            background-color: #001f3f;
+            position: relative;
+            overflow: hidden;
+            padding: 60px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+            border: 2px solid rgba(212, 175, 55, 0.4);
+            border-radius: 8px;
+        }
+
+        /* Textura y decoración */
+        .infographic-container::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: url('https://www.transparenttextures.com/patterns/black-marble.png');
+            opacity: 0.15; z-index: 0; pointer-events: none;
+        }
+        
+        .gold-line {
+            width: 150px; height: 3px; background: #d4af37; margin: 20px auto 40px;
+        }
+
+        .content { position: relative; z-index: 2; }
+
+        /* Tipografía */
+        h1, h2, h3 { font-family: 'Playfair Display', serif; color: #d4af37; text-align: center; }
+        h1 { font-size: 56px; letter-spacing: 4px; text-transform: uppercase; margin-bottom: 10px; }
+        h2 { font-size: 32px; color: #ffffff; font-weight: 300; letter-spacing: 2px; margin-bottom: 50px; }
+        h3 { font-size: 26px; border-bottom: 1px solid rgba(212,175,55,0.3); padding-bottom: 15px; margin-bottom: 30px; text-align: left; }
+
+        /* Grid Layout */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; margin-bottom: 50px; }
+        
+        /* Cajas de contenido */
+        .box {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            padding: 35px;
+            border-radius: 6px;
+        }
+
+        .box-highlight {
+            background: linear-gradient(135deg, rgba(0,31,63,1) 0%, rgba(212,175,55,0.1) 100%);
+            border: 1px solid #d4af37;
+        }
+
+        /* Listas y textos */
+        ul { list-style: none; }
+        li { font-size: 18px; line-height: 1.6; color: #e0e0e0; margin-bottom: 18px; display: flex; align-items: flex-start; }
+        li i { color: #d4af37; font-size: 20px; margin-right: 15px; margin-top: 4px; }
+        strong { color: #d4af37; font-weight: 600; }
+        
+        .price-tag {
+            display: inline-block; background: #d4af37; color: #001f3f; padding: 8px 20px; 
+            font-weight: 700; border-radius: 20px; font-size: 22px; margin-top: 15px;
+        }
+
+        .icon-center { text-align: center; font-size: 50px; color: #d4af37; margin-bottom: 20px; }
+
+    </style>
+</head>
+<body>
+
+<div class="infographic-container">
+    <div class="content">
+        <h1>AUREA Atelier</h1>
+        <h2>ANÁLISIS DE MERCADO & BUYER PERSONA</h2>
+        <div class="gold-line"></div>
+
+        <div class="grid-2">
+            <div class="box">
+                <h3><i class="fa-solid fa-chart-pie" style="margin-right: 10px;"></i> Segmentación del Mercado</h3>
+                <ul>
+                    <li><i class="fa-solid fa-user-group"></i> <div><strong>Demográfica:</strong> Millennials y Gen Z (18-45 años). Ingresos libres de Q4,500 a Q12,000.</div></li>
+                    <li><i class="fa-solid fa-map-location-dot"></i> <div><strong>Geográfica:</strong> Zonas urbanas y semiurbanas. Polos de desarrollo, distritos universitarios y plazas lifestyle.</div></li>
+                    <li><i class="fa-solid fa-brain"></i> <div><strong>Psicográfica:</strong> Estilo de vida moderno y cosmopolita. Valoran la estética, el estatus y el storytelling.</div></li>
+                    <li><i class="fa-solid fa-bag-shopping"></i> <div><strong>Conductual:</strong> Compran por indulgencia, validación social y "Gifting". Alta lealtad ante la consistencia.</div></li>
+                </ul>
+            </div>
+
+            <div class="box box-highlight">
+                <div class="icon-center"><i class="fa-solid fa-crown"></i></div>
+                <h3 style="text-align: center;">El Foodie Urbano Aspiracional</h3>
+                <ul>
+                    <li><i class="fa-solid fa-check"></i> <div><strong>Perfil:</strong> Adultos jóvenes (20-35 años) de estrato medio/medio-alto.</div></li>
+                    <li><i class="fa-solid fa-camera-retro"></i> <div><strong>Capital Visual:</strong> Buscan productos altamente "fotografiables" para redes sociales (moneda social).</div></li>
+                    <li><i class="fa-solid fa-leaf"></i> <div><strong>Exigencia:</strong> Rechazan lo industrial. Exigen técnica, exclusividad e ingredientes reales (cacao puro, frutas frescas).</div></li>
+                    <li><i class="fa-solid fa-star"></i> <div><strong>Experiencia 360°:</strong> El empaque, la atención y el espacio físico son tan importantes como el sabor del postre.</div></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="box">
+            <h3><i class="fa-solid fa-chart-line" style="margin-right: 10px;"></i> Comportamiento de Compra y Preferencias</h3>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px;">
+                
+                <div>
+                    <strong style="font-size: 20px; display: block; margin-bottom: 10px;">Frecuencia y Favoritos</strong>
+                    <ul style="margin-top: 15px;">
+                        <li><i class="fa-regular fa-clock"></i> Consumo de 1 a 5 veces por semana.</li>
+                        <li><i class="fa-solid fa-cake-candles"></i> <strong>Top Ventas:</strong> Tarta Vasca, Pavlovas y Roles Gourmet.</li>
+                    </ul>
+                </div>
+
+                <div>
+                    <strong style="font-size: 20px; display: block; margin-bottom: 10px;">Gatillos de Compra</strong>
+                    <ul style="margin-top: 15px;">
+                        <li><i class="fa-brands fa-instagram"></i> Impacto visual en Redes Sociales.</li>
+                        <li><i class="fa-solid fa-comments"></i> Recomendación "Boca a Boca".</li>
+                        <li><i class="fa-solid fa-lightbulb"></i> Curiosidad por innovación gastronómica.</li>
+                    </ul>
+                </div>
+
+                <div style="text-align: center; border-left: 1px solid rgba(212,175,55,0.3); padding-left: 20px;">
+                    <strong style="font-size: 20px; display: block; margin-bottom: 10px;">Sensibilidad al Precio</strong>
+                    <p style="color: #e0e0e0; margin-bottom: 15px;">Disposición validada para pagar por el modelo de <em>"Lujo Accesible"</em>.</p>
+                    <div class="price-tag">Ticket: Q20 - Q35 / porción</div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+
+</body>
+</html>
